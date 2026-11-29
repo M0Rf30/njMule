@@ -58,6 +58,12 @@ What the installer does:
   whether the user's profile goes to the Recycle Bin too (`njmule-gui.exe --uninstall-profile`). The
   desktop window answers all three, and the update's `--apply-update`, before it opens any window,
   and runs the engine's commands without a console window.
+- Every executable carries a file version (the numbers of `VERSION`): Windows Installer replaces an
+  installed file that has one only with a newer versioned file, so an upgrade to an unversioned
+  program would leave it out and then remove the old one. `njmule-engine/build.rs` gives
+  `njmule.exe` its icon and version information (`winresource`), Tauri versions `njmule-gui.exe`,
+  and `cargo xtask native-service` compiles `packaging/windows/njmule-service.rc`; the release
+  workflow checks all three.
 
 To build it, build the engine, desktop window, service host and `THIRD-PARTY.txt`, then run WiX
 from the root of the repository:
@@ -130,8 +136,8 @@ also says where each user's profile stays, as a package touches no home folder.
 The **`.tar.xz` archive** of the release holds the same two programs, `LICENSE`, `NOTICE`,
 `THIRD-PARTY.txt`, `README.md`, `CHANGELOG.md`, an `install.properties` with `kind=tar`, and a
 `share/` folder with the desktop entry, the metadata and the icon for manual desktop integration.
-The **static archive** holds the static headless executable alone, with the licenses of musl and
-zlib alongside `THIRD-PARTY.txt`.
+The **static archive** holds the static headless executable alone, with the license of musl
+alongside `THIRD-PARTY.txt`.
 
 ## macOS disk image
 
