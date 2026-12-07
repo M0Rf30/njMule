@@ -12,7 +12,8 @@ import { language, t } from './i18n';
 import { fileLinks } from './links';
 import { connection, folders, on, preferences, running, serverName, shared, status, uploads } from './model/engine';
 import { networkWords } from './network';
-import { current, PLACES, searchRequest, shortcut, withShortcutKey } from './places';
+import { current, mac, PLACES, searchRequest, shortcut, withShortcutKey } from './places';
+import { isQuitKey } from './quit';
 import { searches } from './search';
 import { chats, friends } from './chats';
 import type { Command } from './palette';
@@ -51,7 +52,7 @@ import UpdateDialog from './dialogs/UpdateDialog.vue';
 import { checkNow, followUpdates } from './updates';
 import { watchClipboard } from './clipboard';
 import { completedCount, rates } from './model/engine';
-import { readDesktopSettings, setDesktopOption } from './desktop-options';
+import { desktopSettings, readDesktopSettings, setDesktopOption } from './desktop-options';
 import { glanceOf, tooltipOf } from './tray';
 
 // The window's content: the sidebar of places, the top bar with the screen's title, the field to search or paste links,
@@ -154,7 +155,7 @@ function showPalette(typed: string): void {
 }
 
 // Ctrl+1 ... Ctrl+7 (Cmd on macOS) open the places in sidebar order, Ctrl+B folds the sidebar, Ctrl+K opens the
-// palette; F1 lists the shortcuts.
+// palette, Ctrl+Q quits the desktop app (outside macOS, whose menu does it); F1 lists the shortcuts.
 function key(e: KeyboardEvent): void {
     const command = e.ctrlKey || e.metaKey;
     // The digit keys themselves, whatever the layout writes on them (& on a French keyboard).
@@ -167,6 +168,8 @@ function key(e: KeyboardEvent): void {
         showPalette('');
     } else if (command && e.key.toLowerCase() === 'b') {
         toggleSidebar();
+    } else if (isQuitKey(e, props.platform.desktop)) {
+        quitByKey();
     } else {
         return;
     }
@@ -360,6 +363,15 @@ async function quitIfWanted(): Promise<void> {
     props.platform.quit();
 }
 
+// Ctrl+Q asks first as closing the window does, unless the options say not to.
+function quitByKey(): void {
+    if (desktopSettings.value?.confirmExit === false) {
+        props.platform.quit();
+    } else {
+        void quitIfWanted();
+    }
+}
+
 // The tray's icon, its menu and MiniMule tell njMule's state and rates, the downloads completed and the free space.
 watch(
     [connection, status, () => words.value.up, completedCount, rates],
@@ -497,7 +509,7 @@ onUnmounted(() => {
             <StatusStrip />
             <Toasts />
             <CommandPalette v-model:open="paletteOpen" v-model:text="paletteText" :commands="commands" :typed="typed" />
-            <ShortcutsDialog v-model:open="shortcutsOpen" />
+            <ShortcutsDialog v-model:open="shortcutsOpen" :quit="platform.desktop && !mac()" />
             <ImportDialog v-model:open="importOpen" :platform="platform" />
             <FirstRunWizard v-model:open="wizardOpen" :platform="platform" @done="wizardDone" />
             <AskDialog />
