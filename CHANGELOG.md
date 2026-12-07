@@ -15,6 +15,11 @@ All notable changes to this project are documented here. The format follows
 - On Windows and Linux, Ctrl+Q quits the desktop app, asking first as closing the window does; the
   keyboard shortcuts (F1) list it.
 
+### Fixed
+
+- On Linux, the window now goes by its desktop entry (`org.njmule.njMule`), so docks, task bars and
+  window switchers show its name and icon.
+
 ## [0.5.1] - 2026-11-29
 
 ### Fixed

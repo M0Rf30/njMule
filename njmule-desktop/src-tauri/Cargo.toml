@@ -36,6 +36,10 @@ encoding_rs = "0.8"
 # Whether a process still runs, which a start after an update waits for.
 libc = "0.2"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The window's app id, as GTK takes it from the program name; the version GTK already links.
+glib = "0.18"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "=0.61.2", features = [
     "Win32_Foundation",
