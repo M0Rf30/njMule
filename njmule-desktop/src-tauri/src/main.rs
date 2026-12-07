@@ -59,8 +59,9 @@ const CONFIG_OPTION: &str = "--config-dir";
 const LOG_LEVEL_OPTION: &str = "--log-level";
 /// The folder of njMule's profile in the system's places, as the engine names it.
 const APP_DIR: &str = if cfg!(target_os = "linux") { "njmule" } else { "njMule" };
-/// The id Windows groups the window, its shortcuts and its notifications by, as the installer names it.
-#[cfg(windows)]
+/// The id Windows groups the window, its shortcuts and its notifications by, as the installer names it; on Linux the
+/// window's app id, which names the desktop entry the shell matches it to.
+#[cfg(any(windows, target_os = "linux"))]
 const APP_USER_MODEL_ID: &str = "org.njmule.njMule";
 /// Where the token of the other njMule's API comes from, else from a connection remembered.
 const TOKEN_VARIABLE: &str = "NJMULE_API_TOKEN";
@@ -454,7 +455,9 @@ fn engine_options(args: &[String]) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Groups the window with the installer's shortcuts and notifications on Windows.
+/// Groups the window with the installer's shortcuts and notifications on Windows. On Linux the window's app id
+/// otherwise follows the name it was started by (njMule, njmule-gui), which matches no desktop entry: the dock and the
+/// window switcher then show neither its name nor its icon.
 fn set_app_user_model_id() {
     #[cfg(windows)]
     {
@@ -462,6 +465,8 @@ fn set_app_user_model_id() {
         // SAFETY: the id ends with a null and outlives the call, which copies it.
         unsafe { windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(id.as_ptr()) };
     }
+    #[cfg(target_os = "linux")]
+    glib::set_prgname(Some(APP_USER_MODEL_ID));
 }
 
 /// The eD2K and magnet links among the words of a command line, as the engine's command line takes them.
