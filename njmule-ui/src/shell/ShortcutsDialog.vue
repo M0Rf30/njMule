@@ -11,6 +11,8 @@ import Icon from '../ui/Icon.vue';
 
 // The keys that do something, with what they do.
 const open = defineModel<boolean>('open', { required: true });
+// Whether Ctrl+Q quits here: in the desktop app outside macOS.
+const props = defineProps<{ quit: boolean }>();
 const transfers = `${t('IDS_EM_TRANS')}: `;
 const rows = [
     ...PLACES.map((p, i) => [shortcut(i), t(p.title)]),
@@ -19,6 +21,7 @@ const rows = [
     [withShortcutKey('V'), transfers + t('IDS_SW_DIRECTDOWNLOAD')],
     [withShortcutKey('K'), t('nj.palette.prompt')],
     [withShortcutKey('B'), `${t('nj.sidebar.collapse')} / ${t('nj.sidebar.expand')}`],
+    ...(props.quit ? [[withShortcutKey('Q'), t('nj.exit.quit')]] : []),
     ['F1', t('nj.shortcuts.title')],
 ];
 </script>

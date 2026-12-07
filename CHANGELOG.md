@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- On Windows and Linux, Ctrl+Q quits the desktop app, asking first as closing the window does; the
+  keyboard shortcuts (F1) list it.
+
 ## [0.5.1] - 2026-11-29
 
 ### Fixed
