@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 Salvatore Coppola and the njMule contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The Flatpak of the desktop app: the programs of the release's Linux archive on the GNOME runtime,
+# which carries WebKitGTK 4.1 and GTK 3. Run from the repository root, with the shared-modules
+# submodule checked out and the GNOME Platform and Sdk 51 from Flathub:
+#   flatpak-builder --user --install --force-clean build packaging/flatpak/org.njmule.njMule.yml
+# njmule-archive.json names the archive of the last release; release.yml swaps it for the one it
+# has just built. Flatpak updates the app, so the archive's install.properties stays out and
+# njMule does not replace its own files.
+app-id: org.njmule.njMule
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+command: njMule
+
+finish-args:
+    - --socket=wayland
+    - --socket=fallback-x11
+    - --share=ipc
+    - --device=dri
+    # eD2K and Kad, the web interface and UPnP.
+    - --share=network
+    # Completed downloads go to the download folder.
+    - --filesystem=xdg-download
+    # The icon in the notification area.
+    - --talk-name=org.kde.StatusNotifierWatcher
+
+modules:
+    # The tray icon of the window loads libayatana-appindicator at run time.
+    - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
+
+    - name: njmule
+      buildsystem: simple
+      build-commands:
+          # The window starts the engine beside it, found through its own path.
+          - install -Dm755 -t /app/lib/njmule njmule njmule-gui
+          - mkdir -p /app/bin
+          - ln -s ../lib/njmule/njmule /app/bin/njmule
+          - ln -s ../lib/njmule/njmule-gui /app/bin/njmule-gui
+          # The desktop entry runs it under the name process lists show, which finds its icon.
+          - ln -s ../lib/njmule/njmule-gui /app/bin/njMule
+          - install -Dm644 share/org.njmule.njMule.desktop -t /app/share/applications
+          - install -Dm644 share/org.njmule.njMule.metainfo.xml -t /app/share/metainfo
+          - install -Dm644 share/njmule-icon.svg /app/share/icons/hicolor/scalable/apps/org.njmule.njMule.svg
+          - install -Dm644 -t /app/share/licenses/org.njmule.njMule LICENSE NOTICE THIRD-PARTY.txt
+      sources:
+          - njmule-archive.json

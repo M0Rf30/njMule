@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Salvatore Coppola and the njMule contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Flathub's shared modules: libayatana-appindicator for the Flatpak's tray icon.
+[submodule "packaging/flatpak/shared-modules"]
+	path = packaging/flatpak/shared-modules
+	url = https://github.com/flathub/shared-modules

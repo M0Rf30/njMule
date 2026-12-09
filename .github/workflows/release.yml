@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Native executables and installers for Windows x64 (MSI, zip; checked on arm64 too), Linux x64
-# and arm64 (deb, rpm, tar.xz; a static headless tar.xz for x64), macOS arm64 (dmg), Synology
+# and arm64 (deb, rpm, tar.xz, flatpak; a static headless tar.xz for x64), macOS arm64 (dmg), Synology
 # DSM x86_64 (spk) and a Docker image (linux/amd64, linux/arm64). Each desktop package carries the
 # native engine njmule (njmule.exe), also the command line, and the desktop window njmule-gui
 # (njmule-gui.exe), a Tauri shell that starts the engine beside it and shows its interface; on
@@ -336,6 +336,67 @@ jobs:
               with:
                   name: headless-linux-${{ matrix.arch }}
                   path: headless/
+
+    # The Flatpak bundle of the desktop app, from the Linux job's archive: no second compilation.
+    # packaging/flatpak/njmule-archive.json names the last release's archives; this job points it at
+    # the one just built.
+    flatpak:
+        name: flatpak-${{ matrix.arch }}
+        needs: [prepare, linux]
+        permissions:
+            actions: read
+            contents: read
+        strategy:
+            matrix:
+                include:
+                    - arch: x64
+                      runner: ubuntu-24.04
+                      flatpak: x86_64
+                    - arch: arm64
+                      runner: ubuntu-24.04-arm
+                      flatpak: aarch64
+        runs-on: ${{ matrix.runner }}
+        env:
+            VERSION: ${{ needs.prepare.outputs.version }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  submodules: true
+            - name: Install flatpak-builder and the GNOME runtime
+              run: |
+                  sudo apt-get update -qq
+                  # librsvg2-common: the SVG loader with which flatpak validates the icon on export.
+                  sudo apt-get install -y -qq --no-install-recommends flatpak flatpak-builder librsvg2-common
+                  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+                  runtime=$(sed -n 's/^runtime-version: "\(.*\)"$/\1/p' packaging/flatpak/org.njmule.njMule.yml)
+                  flatpak install --user -y --noninteractive flathub \
+                      "org.gnome.Platform//${runtime}" "org.gnome.Sdk//${runtime}"
+            - name: Fetch the Linux archive
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh run download "${GITHUB_RUN_ID}" --repo "${GITHUB_REPOSITORY}" --name "linux-${{ matrix.arch }}" \
+                      --dir "$RUNNER_TEMP/linux"
+                  archive="$RUNNER_TEMP/linux/njmule-${VERSION}-linux-${{ matrix.arch }}.tar.xz"
+                  jq -n --arg path "$archive" --arg sha256 "$(sha256sum "$archive" | cut -d' ' -f1)" \
+                      '[{type: "archive", path: $path, sha256: $sha256}]' > packaging/flatpak/njmule-archive.json
+            - name: Build the bundle
+              run: |
+                  flatpak-builder --user --disable-rofiles-fuse --force-clean --default-branch=stable \
+                      --repo=build/flatpak-repo build/flatpak packaging/flatpak/org.njmule.njMule.yml
+                  mkdir -p dist
+                  flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+                      build/flatpak-repo "dist/njmule-${VERSION}-linux-${{ matrix.flatpak }}.flatpak" \
+                      org.njmule.njMule stable
+            - name: Smoke test
+              run: |
+                  flatpak install --user -y --noninteractive "dist/njmule-${VERSION}-linux-${{ matrix.flatpak }}.flatpak"
+                  flatpak run --command=njmule org.njmule.njMule --version
+                  flatpak run --command=njmule-gui org.njmule.njMule --version | grep '^njMule '
+            - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: flatpak-${{ matrix.arch }}
+                  path: dist/
 
     # The Synology DSM 7 package for x86_64 models, and the same executable alone for any x64 Linux:
     # the headless engine built fully static with musl, as DSM's glibc is too old for the Linux
@@ -906,7 +967,7 @@ jobs:
     virustotal:
         name: virustotal scan
         if: github.ref_type == 'tag'
-        needs: [windows-x64, linux, macos-arm64, synology]
+        needs: [windows-x64, linux, flatpak, macos-arm64, synology]
         runs-on: ubuntu-24.04
         permissions:
             actions: read
@@ -919,7 +980,8 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   gh run download "${GITHUB_RUN_ID}" --repo "${GITHUB_REPOSITORY}" --dir packages \
-                      --name windows-x64 --name linux-x64 --name linux-arm64 --name macos-arm64 --name synology-x86_64
+                      --name windows-x64 --name linux-x64 --name linux-arm64 --name flatpak-x64 --name flatpak-arm64 \
+                      --name macos-arm64 --name synology-x86_64
                   mkdir -p dist
                   find packages -type f -exec cp {} dist/ \;
             # The public API allows 4 requests a minute; every Rust package is under 32 MiB (one request
@@ -941,7 +1003,7 @@ jobs:
     release:
         name: draft release
         if: github.ref_type == 'tag'
-        needs: [prepare, windows-x64, windows-arm64, linux, macos-arm64, docker, synology, virustotal]
+        needs: [prepare, windows-x64, windows-arm64, linux, flatpak, macos-arm64, docker, synology, virustotal]
         runs-on: ubuntu-latest
         environment: release
         permissions:
@@ -959,7 +1021,7 @@ jobs:
               run: |
                   # The packages only: not the headless executables of the Docker image, nor build records.
                   gh run download "${GITHUB_RUN_ID}" --dir packages --name windows-x64 --name linux-x64 \
-                      --name linux-arm64 --name macos-arm64 --name synology-x86_64
+                      --name linux-arm64 --name flatpak-x64 --name flatpak-arm64 --name macos-arm64 --name synology-x86_64
                   gh run download "${GITHUB_RUN_ID}" --dir "$RUNNER_TEMP/notices" --name notices
                   chmod +x "$RUNNER_TEMP/notices/xtask"
                   mkdir -p dist

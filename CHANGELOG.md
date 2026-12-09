@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Flatpak bundles of the desktop app for Linux x64 and arm64 (`njmule-<version>-linux-x86_64.flatpak`,
+  `-aarch64.flatpak`), on the GNOME runtime from Flathub.
+
 ## [0.6.0] - 2026-12-09
 
 ### Added

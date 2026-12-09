@@ -7,8 +7,8 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 njMule for Linux comes for x64 and arm64 processors as deb and rpm packages and as a `.tar.xz`
-archive, each with the desktop app and the command line. A fourth download, the static archive, holds
-the headless engine alone for any x64 Linux.
+archive and as a Flatpak bundle, each with the desktop app and the command line. A fifth download,
+the static archive, holds the headless engine alone for any x64 Linux.
 
 ## Download
 
@@ -103,6 +103,22 @@ sed "s|^Exec=njMule|Exec=$HOME/.local/bin/njMule|" share/org.njmule.njMule.deskt
 
 The entry starts the link named `njMule`, as the packages do. Both programs find the files of the
 archive through their links, so its folder can stay where it is.
+
+## Install the Flatpak
+
+The `.flatpak` bundle holds the desktop app and the command line on the GNOME runtime, which
+Flatpak fetches from [Flathub](https://flathub.org) along with it; it runs on any distribution with
+Flatpak:
+
+```bash
+flatpak install --user njmule-<version>-linux-x86_64.flatpak   # on arm64: -linux-aarch64.flatpak
+flatpak run org.njmule.njMule                                   # or start it from the applications menu
+flatpak run --command=njmule org.njmule.njMule --help           # the command line
+```
+
+The app reaches the network and your download folder only. Its settings live under
+`~/.var/app/org.njmule.njMule`; completed downloads still go to `~/Downloads/njMule`. njMule does
+not replace the files of the Flatpak itself: install the bundle of a new version the same way.
 
 ## The static headless build
 

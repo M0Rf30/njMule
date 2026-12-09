@@ -1,0 +1,14 @@
+[
+    {
+        "type": "archive",
+        "url": "https://github.com/njMule/njMule/releases/download/v0.6.0/njmule-0.6.0-linux-x64.tar.xz",
+        "sha256": "ac393fc37c13497fbac59d797a459b0b9b818fa0d39de483a19cf6c5a9145f33",
+        "only-arches": ["x86_64"]
+    },
+    {
+        "type": "archive",
+        "url": "https://github.com/njMule/njMule/releases/download/v0.6.0/njmule-0.6.0-linux-arm64.tar.xz",
+        "sha256": "9afcec1bbdb659116cc84c8a1816d5b2cb67d2690e161d1555a8da12d2338d0f",
+        "only-arches": ["aarch64"]
+    }
+]
